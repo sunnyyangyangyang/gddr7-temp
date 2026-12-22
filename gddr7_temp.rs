@@ -24,7 +24,6 @@
  */
 
 use core::ffi::{c_char, c_int, CStr};
-use core::ops::Deref;
 
 use kernel::prelude::*;
 use kernel::bindings;
