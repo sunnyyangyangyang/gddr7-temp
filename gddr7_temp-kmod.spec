@@ -3,11 +3,11 @@
 %global _debuginfo_packages 0
 %global debug_package %{nil}
 %global _dracut_conf_d /usr/lib/dracut/dracut.conf.d
-%global gddr7_temp_version 4.3
+%global gddr7_temp_version 4.4
 
 Name:           gddr7_temp
 Version:        %{gddr7_temp_version}
-Release:        3%{?dist}
+Release:        1%{?dist}
 Summary:        Kernel module to read NVIDIA GPU GDDR7 DQR and THERM temperature sensors
 
 License:        GPL-2.0-only
@@ -44,7 +44,7 @@ gddr7_temp is a kernel module, written in Rust for Linux, that reads NVIDIA
 GPU GDDR7 DQR and THERM internal hotspot temperature sensors directly via
 ioremap and exposes them through the Linux hwmon subsystem.
 
-Supported GPUs are defined in offsets.yaml (RTX 5090 / 5080 / 5070 Ti / 5070 / 5060 Ti).
+Supported GPUs are defined in offsets.yaml (RTX 5090 / 5080 / 5070 Ti / 5070 / 5060 Ti / RTX 6000D / RTX PRO 4000 SFF, plus Ada/Ampere/workstation cards).
 Requires a kernel built with CONFIG_RUST=y (Rust for Linux 7.x+).
 
 This module is reverse-engineered and unofficial. It performs read-only
@@ -150,6 +150,14 @@ fi
 # Empty dependency anchor package
 
 %changelog
+* Wed Dec 23 2026 Sunny Yang <yxh9956@gmail.com> - 4.4-1
+- Add RTX 6000D (GB202GL / 0x2bb9) and RTX PRO 4000 SFF
+  (GB203GL / 0x2c33) support: GDDR7 DQR + Blackwell BJT THERM,
+  7 and 3 VRAM modules respectively (bus-width/64 heuristic,
+  unverified on real hardware)
+- Fix double-unregister / use-after-free when hwmon registration
+  fails partway through register_all()
+- Drop unused core::ops::Deref import
 * Fri Sep 25 2026 Sunny Yang <yxh9956@gmail.com> - 4.3-1
 - Re-land the post-rollback stack on the 7.3-compatible source:
   C-stable ioremap MMIO (kernel::io-free) across the 7.3 rust io

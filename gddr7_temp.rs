@@ -24,7 +24,6 @@
  */
 
 use core::ffi::{c_char, c_int, CStr};
-use core::ops::Deref;
 
 use kernel::prelude::*;
 use kernel::bindings;
@@ -770,7 +769,9 @@ fn probe(mut owner: PciDevOwner, table_idx: usize) -> Result<GpuState> {
 
 /* Register each sensor as its own hwmon chip instance so monitoring tools show
  * independently named sensors instead of one chip with N temp channels.
- * Deliberately NOT devm_* — the parent device is not ours (see gddr7_temp.c). */
+ * Deliberately NOT devm_* — the parent device is not ours (see gddr7_temp.c).
+ * On any failure the sensors already present in hwmon_devs are left for
+ * destroy_state() to unregister; this function never unregisters them itself. */
 fn register_all(st: &mut GpuState) -> Result {
     let table = &GPU_TABLES[st.table_idx];
     let has_vram = table.vram_num_modules > 0;
@@ -815,14 +816,14 @@ fn register_all(st: &mut GpuState) -> Result {
         if is_err_ptr(hd) {
             let e = ptr_err(hd);
             pr_err!("gddr7_temp: hwmon registration failed for sensor {}: {}\n", i, e);
-            unregister_registered(st);
+            /* Already-registered sensors stay tracked in hwmon_devs; the
+             * caller's destroy_state() unregisters them exactly once. */
             return Err(Error::from_errno(e));
         }
 
         if st.hwmon_devs.push(hd as *mut _, GFP_KERNEL).is_err() {
             /* Device is registered but untracked — undo it directly. */
             unsafe { hwmon_device_unregister(hd); }
-            unregister_registered(st);
             return Err(ENOMEM);
         }
     }
